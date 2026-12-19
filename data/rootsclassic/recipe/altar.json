@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "rootsclassic:verdant_sprig",
+    "C": "minecraft:chiseled_stone_bricks",
+    "F": "minecraft:poppy",
+    "G": "#c:storage_blocks/gold",
+    "S": "#c:stones"
+  },
+  "pattern": [
+    "BFB",
+    "SGS",
+    " C "
+  ],
+  "result": {
+    "count": 1,
+    "id": "rootsclassic:altar"
+  }
+}

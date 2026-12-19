@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "#c:rods/wooden",
+    "V": "#minecraft:saplings"
+  },
+  "pattern": [
+    " VV",
+    "VPV",
+    "SV "
+  ],
+  "result": {
+    "count": 1,
+    "id": "rootsclassic:bark_knife"
+  }
+}

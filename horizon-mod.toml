@@ -1,6 +1,6 @@
 id = "rootsclassic"
 name = "Roots Classic"
-version = "0.2.1"
+version = "0.2.16"
 description = """A port of Roots Classic for Horizon: the herbs, their uses and the powders that make them.
 The three herb plants, the five berries, the four materials, the three dishes and the pestle, with
 the jar's food and effect numbers, its recipes and creative tab; the global forage modifier that
@@ -9,7 +9,12 @@ hides an old root, a verdant sprig, an infernal bulb, a dragon's eye or a berry 
 powder (dirt to grass, a young crop grows) and mutating powder, whose three mutations turn a blue
 orchid in the Nether into a flare orchid, a poppy in The End into a midnight bloom and an oxeye
 daisy in the Overworld at noon into a radiant daisy, with the jar's ingredients, conditions and
-side effects. Rituals, standing stones, staves and the Phantom Skeleton are not ported yet."""
+side effects; and the bark knife, which peels a log's bark, wears and (at a configurable chance)
+strips the log to its stripped variant; the mortar with its 22 component recipes; and the altar:
+rituals matched from their ingredients, the standing-stone patterns and the braziers' incense,
+with the ten standing stones and their auras, and the staves with their mana and the Imbuer; the
+apple, nether wart, dandelion, chorus and peony staff components are the newest spells. The living tools, the Phantom
+Skeleton, the JEI plugin and the guide tablet are not ported yet."""
 authors = ["Elucent", "Lothrazar", "Mrbysco", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
 # beside data/ and assets/. The id is the resource namespace and the only identity: Cargo's
@@ -24,5 +29,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "0a875da91dbb0fdcb7ba8c42c11341aa229af51a"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

@@ -42,17 +42,98 @@ FOODS = ["rooty_stew", "fruit_salad", "healing_poultice"]
 TOOLS = ["pestle"]
 # Slice 2's powder chain: the mutating powder is made from growth powder.
 POWDERS = ["growth_powder", "mutating_powder"]
-ITEMS = BERRIES + MATERIALS + FOODS + TOOLS + POWDERS
+# Slice 3's bark knife and the six barks it peels (DruidKnifeItem's bark map).
+BARKS = ["oak_bark", "spruce_bark", "birch_bark", "jungle_bark", "acacia_bark", "dark_oak_bark"]
+KNIFE = ["bark_knife"]
+# Slice 4's spell powder: the mortar's product (the mortar itself is a block).
+SPELLS = ["spell_powder"]
+# Slice 12's staff: the item a spell is cast from.
+STAVES = ["staff"]
+ITEMS = BERRIES + MATERIALS + FOODS + TOOLS + POWDERS + BARKS + KNIFE + SPELLS + STAVES
+
+# Slice 4's mortar block: an eight-slot station with its own block entity.
+MORTAR = "mortar"
+
+# Slice 5: the altar, the brazier and the ten standing stones. The stones are
+# the ritual patterns' pillars; eight of them carry a ticking block entity.
+ALTAR = "altar"
+BRAZIER = "brazier"
+# Slice 12: the staff-imbuing station (two slots and a block entity).
+IMBUER = "imbuer"
+STONES = [
+    "accelerator_standing_stone",
+    "aesthetic_standing_stone",
+    "attuned_standing_stone",
+    "entangler_standing_stone",
+    "grower_standing_stone",
+    "healer_standing_stone",
+    "igniter_standing_stone",
+    "mundane_standing_stone",
+    "repulsor_standing_stone",
+    "vacuum_standing_stone",
+]
+# The stones with a block entity in the jar (RootsRegistry *_TILE). Mundane and
+# attuned are plain blocks.
+TICKING_STONES = [name for name in STONES if name not in
+                  ("mundane_standing_stone", "attuned_standing_stone")]
+STATION_BLOCKS = [ALTAR, BRAZIER, IMBUER] + STONES
 
 # Bytes copied unchanged from the jar (the mod's own MIT assets).
 VERBATIM = (
     [f"assets/{MOD}/blockstates/{name}.json" for name in HERBS]
     + [f"assets/{MOD}/models/block/{name}.json" for name in HERBS]
-    + [f"assets/{MOD}/models/item/{name}.json" for name in HERBS + ITEMS]
+    + [f"assets/{MOD}/models/item/{name}.json" for name in HERBS + ITEMS
+       if name != "staff"]
     + [f"assets/{MOD}/textures/block/{name}.png" for name in HERBS]
-    + [f"assets/{MOD}/textures/item/{name}.png" for name in ITEMS]
-    # The jar's own item tag, needed by the leaf roll (a random entry of it).
-    + [f"data/{MOD}/tags/item/berries.json"]
+    + [f"assets/{MOD}/textures/item/{name}.png" for name in ITEMS
+       if name != "staff"]
+    # Slice 12: the staff's own models and its three textures (it has no
+    # `staff.png`: the base plus two glow layers).
+    + [f"assets/{MOD}/models/item/staff.json",
+       f"assets/{MOD}/models/item/staff_0.json",
+       f"assets/{MOD}/models/item/staff_1.json",
+       f"assets/{MOD}/textures/item/staff_base.png",
+       f"assets/{MOD}/textures/item/staff_glow1.png",
+       f"assets/{MOD}/textures/item/staff_glow2.png"]
+    # The jar's own item tags, needed by the leaf roll (a random entry of it)
+    # and by the barks the knife drops.
+    + [f"data/{MOD}/tags/item/berries.json", f"data/{MOD}/tags/item/barks.json"]
+    + [f"data/{MOD}/tags/item/barks/{species}.json" for species in
+       ["acacia", "birch", "dark_oak", "jungle", "oak", "spruce"]]
+    # Slice 14: the jar's fire damage type, which the nether wart spell uses.
+    # Its two vanilla tag entries are written by TAGS below (this port carries
+    # only `fire` of the jar's four types).
+    + [f"data/{MOD}/damage_type/fire.json"]
+    # Slice 4: the mortar's own blockstate, models and textures (the block
+    # model is the jar's MrCrayfish one; the item model is separate).
+    + [f"assets/{MOD}/blockstates/{MORTAR}.json",
+       f"assets/{MOD}/models/block/{MORTAR}.json",
+       f"assets/{MOD}/models/item/{MORTAR}.json",
+       f"assets/{MOD}/textures/block/{MORTAR}.png",
+       f"assets/{MOD}/textures/item/{MORTAR}.png"]
+    # Slice 5: the altar, the brazier and the ten standing stones. The stones'
+    # jar blockstates name the double-block `half` property; the port's stones
+    # are one block each, so their blockstates are generated below instead.
+    + [f"assets/{MOD}/blockstates/{name}.json" for name in (ALTAR, BRAZIER)]
+    + [f"assets/{MOD}/models/block/{name}.json" for name in (ALTAR, BRAZIER)]
+    + [f"assets/{MOD}/models/item/{name}.json" for name in STATION_BLOCKS]
+    + [f"assets/{MOD}/textures/block/{name}.png" for name in (ALTAR, BRAZIER)]
+    # The stones' block models (attuned has a bottom/top pair: the port keeps
+    # the bottom, a full 16-high pillar, as its single state) and their bases.
+    + [f"assets/{MOD}/models/block/{name}.json" for name in STONES
+       if name != "attuned_standing_stone"]
+    + ["assets/rootsclassic/models/block/attuned_standing_stone_bottom.json",
+       "assets/rootsclassic/models/block/base_powered_standing_stone.json",
+       "assets/rootsclassic/models/item/standing_stone_item.json"]
+    + [f"assets/{MOD}/textures/block/{name}.png" for name in STONES
+       if name != "attuned_standing_stone"]
+    + ["assets/rootsclassic/textures/block/attuned_standing_stone_bottom.png"]
+    # Slice 12: the Imbuer's blockstate, block and item models and textures.
+    + [f"assets/{MOD}/blockstates/{IMBUER}.json",
+       f"assets/{MOD}/models/block/{IMBUER}.json",
+       f"assets/{MOD}/models/item/{IMBUER}.json",
+       f"assets/{MOD}/textures/block/{IMBUER}.png",
+       f"assets/{MOD}/textures/item/{IMBUER}.png"]
 )
 
 # Every carried item copies a vanilla item's components; the table below is
@@ -79,7 +160,16 @@ TEMPLATES = {
     # stacksTo(1) (RootsRegistry.MUTATING_POWDER), which `STACK_SIZE` states.
     "growth_powder": "minecraft:sugar",
     "mutating_powder": "minecraft:gunpowder",
+    # Slice 3: plain items; the knife's durability is a component (see below),
+    # and a plain item template keeps it from placing a block (slice 2's trap).
+    "bark_knife": "minecraft:stick",
+    # Slice 4: the powder stacks to one (RootsRegistry.SPELL_POWDER).
+    "spell_powder": "minecraft:sugar",
+    # Slice 12: the staff is a plain unstackable item (RootsRegistry.STAFF).
+    "staff": "minecraft:stick",
 }
+for _bark in BARKS:
+    TEMPLATES[_bark] = "minecraft:stick"
 
 # `minecraft:food` is `{nutrition, saturation}` where saturation is 2 x
 # nutrition x Java's saturationModifier (apple: 4, 0.3 -> 2.4).
@@ -178,12 +268,25 @@ def components(item: str) -> dict:
             out["!minecraft:use_remainder"] = {}
         case "verdant_sprig":
             pass
+        case "bark_knife":
+            # itemBuilder().durability(64) (RootsRegistry.BARK_KNIFE).
+            out["minecraft:max_damage"] = 64
     return out
 
 
 # An item file names `max_stack_size` beside `template` (26.3 refuses it inside
 # `components`, which is for block files).
-STACK_SIZE = {"healing_poultice": 8, "pestle": 1, "mutating_powder": 1}
+# A damageable item must be unstackable in 26.3 ("Item cannot be both
+# damageable and stackable"): upstream's knife inherits the default 64 stack,
+# which the game refuses, so the port states 1.
+STACK_SIZE = {
+    "healing_poultice": 8,
+    "pestle": 1,
+    "mutating_powder": 1,
+    "bark_knife": 1,
+    "spell_powder": 1,
+    "staff": 1,
+}
 
 
 def item_decl(item: str) -> dict:
@@ -204,6 +307,58 @@ ITEM_DECLS = {item: item_decl(item) for item in ITEMS}
 # visible"), so the jar's 4x8x4 box is not declared; the template's flower
 # outline stands in. Recorded in ../notes.md.
 HERB_BLOCK = {"template": "minecraft:dandelion"}
+
+# The mortar: a small pot with a block entity of its own. The spawner template
+# is a vanilla `BaseEntityBlock` with no use behaviour of its own (the clicks
+# are the port's Block Part) and no menu; its shape is overridden to the jar's
+# 5..11 x 0..5 x 5..11 box, both outline and collision.
+MORTAR_BLOCK = {
+    "template": "minecraft:spawner",
+    "properties": {
+        "hardness": 1.0,
+        "explosion_resistance": 0.0,
+        "sounds": "minecraft:stone",
+        "occludes": False,
+    },
+    "item": True,
+    "shapes": {"default": [[0.3125, 0.0, 0.3125, 0.6875, 0.3125, 0.6875]]},
+    "collision_shapes": {"default": [[0.3125, 0.0, 0.3125, 0.6875, 0.3125, 0.6875]]},
+}
+
+# Slice 5's station blocks. The altar's jar shape is six joined boxes (a broad
+# table with four legs), the brazier's a 10x12x10 pot and every stone an
+# 8x16x8 pillar. They all have block entities, so all use the spawner template
+# (a BaseEntityBlock with no use behaviour or menu of its own).
+_PROPERTIES = {
+    "hardness": 1.0,
+    "explosion_resistance": 0.0,
+    "sounds": "minecraft:stone",
+    "occludes": False,
+}
+
+
+def _station(shapes, item=True):
+    return {
+        "template": "minecraft:spawner",
+        "properties": _PROPERTIES,
+        "item": item,
+        "shapes": {"default": shapes},
+        "collision_shapes": {"default": shapes},
+    }
+
+
+ALTAR_BLOCK = _station([
+    [0.0, 0.5, 0.0, 1.0, 0.75, 1.0],
+    [0.25, 0.0, 0.25, 0.75, 0.5, 0.75],
+    [0.125, 0.25, 0.125, 0.375, 0.5, 0.375],
+    [0.625, 0.25, 0.125, 0.875, 0.5, 0.375],
+    [0.625, 0.25, 0.625, 0.875, 0.5, 0.875],
+    [0.125, 0.25, 0.625, 0.375, 0.5, 0.875],
+])
+BRAZIER_BLOCK = _station([[0.1875, 0.0, 0.1875, 0.8125, 0.75, 0.8125]])
+STONE_BLOCK = _station([[0.25, 0.0, 0.25, 0.75, 1.0, 0.75]])
+# Slice 12: the Imbuer's jar shape is a 6x2x6 pedestal (`Block.box(5,0,5,11,2,11)`).
+IMBUER_BLOCK = _station([[0.3125, 0.0, 0.3125, 0.6875, 0.125, 0.6875]])
 
 RECIPES = {
     "pestle": {
@@ -283,6 +438,86 @@ RECIPES = {
         ],
         "result": {"count": 1, "id": f"{MOD}:mutating_powder"},
     },
+    # Slice 3: DruidKnifeItem's recipe, 26.3 shape (bare item/tag strings).
+    "bark_knife": {
+        "type": "minecraft:crafting_shaped",
+        "category": "equipment",
+        "key": {
+            "P": "#minecraft:planks",
+            "S": "#c:rods/wooden",
+            "V": "#minecraft:saplings",
+        },
+        "pattern": [" VV", "VPV", "SV "],
+        "result": {"count": 1, "id": f"{MOD}:bark_knife"},
+    },
+    # Slice 4: the mortar, the station the component recipes are ground in.
+    "mortar": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {"X": "#c:stones"},
+        "pattern": ["X X", "X X", " X "],
+        "result": {"count": 1, "id": f"{MOD}:mortar"},
+    },
+    # Slice 5: the stations and the two stone patterns, the jar's own shapes.
+    "altar": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+            "B": f"{MOD}:verdant_sprig",
+            "C": "minecraft:chiseled_stone_bricks",
+            "F": "minecraft:poppy",
+            "G": "#c:storage_blocks/gold",
+            "S": "#c:stones",
+        },
+        "pattern": ["BFB", "SGS", " C "],
+        "result": {"count": 1, "id": f"{MOD}:altar"},
+    },
+    "brazier": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+            "C": "minecraft:cauldron",
+            "I": "#c:ingots/iron",
+            "S": "#c:strings",
+            "X": "#c:rods/wooden",
+        },
+        "pattern": ["ISI", "ICI", "IXI"],
+        "result": {"count": 1, "id": f"{MOD}:brazier"},
+    },
+    "mundane_standing_stone": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+            "B": "minecraft:stone_bricks",
+            "L": "#c:storage_blocks/lapis",
+            "S": "#c:stones",
+        },
+        "pattern": ["SBS", "BLB", "SBS"],
+        "result": {"count": 1, "id": f"{MOD}:mundane_standing_stone"},
+    },
+    "attuned_standing_stone": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+            "D": "#c:gems/diamond",
+            "N": "minecraft:nether_brick",
+            "S": "#c:stones",
+        },
+        "pattern": ["SNS", "NDN", "SNS"],
+        "result": {"count": 1, "id": f"{MOD}:attuned_standing_stone"},
+    },
+    # Slice 12: the Imbuer, 26.3 shape (bare item/tag strings).
+    "imbuer": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+            "L": "#minecraft:logs",
+            "S": "minecraft:chiseled_stone_bricks",
+            "X": "#c:rods/wooden",
+        },
+        "pattern": ["X X", "LSL"],
+        "result": {"count": 1, "id": f"{MOD}:imbuer"},
+    },
 }
 
 # `#c:crops/wheat` is a NeoForge convention tag 26.3 does not ship; the port
@@ -295,11 +530,48 @@ TAGS = {
     "data/c/tags/item/dusts/redstone.json": {"values": ["minecraft:redstone"]},
     "data/c/tags/item/nether_stars.json": {"values": ["minecraft:nether_star"]},
     "data/c/tags/item/crops/nether_wart.json": {"values": ["minecraft:nether_wart"]},
+    # Slice 3's knife recipe names the wooden-rod convention tag, as NeoForge
+    # declares it (stick and bamboo) and 26.3 does not ship.
+    "data/c/tags/item/rods/wooden.json": {
+        "values": ["minecraft:stick", "minecraft:bamboo"]
+    },
+    # Slice 4's mortar recipe names the stone convention tag.
+    "data/c/tags/item/stones.json": {
+        "values": [
+            "minecraft:stone",
+            "minecraft:granite",
+            "minecraft:diorite",
+            "minecraft:andesite",
+            "minecraft:deepslate",
+            "minecraft:tuff",
+        ]
+    },
+    # Slice 5's station recipes name these NeoForge convention tags.
+    "data/c/tags/item/storage_blocks/gold.json": {
+        "values": ["minecraft:gold_block"]
+    },
+    "data/c/tags/item/storage_blocks/lapis.json": {
+        "values": ["minecraft:lapis_block"]
+    },
+    "data/c/tags/item/ingots/iron.json": {"values": ["minecraft:iron_ingot"]},
+    "data/c/tags/item/strings.json": {"values": ["minecraft:string"]},
+    "data/c/tags/item/gems/diamond.json": {"values": ["minecraft:diamond"]},
+    # Slice 14: the two vanilla damage-type tags the jar puts its fire type in.
+    # The jar's files list all four of its types; this port carries only `fire`,
+    # so only that entry is written (an unresolved entry warns at load).
+    "data/minecraft/tags/damage_type/is_fire.json": {
+        "replace": False,
+        "values": ["rootsclassic:fire"],
+    },
+    "data/minecraft/tags/damage_type/bypasses_armor.json": {
+        "replace": False,
+        "values": ["rootsclassic:fire"],
+    },
 }
 
 LANG_KEYS = (
     ["itemGroup.rootsclassic"]
-    + [f"block.{MOD}.{name}" for name in HERBS]
+    + [f"block.{MOD}.{name}" for name in HERBS + [MORTAR] + STATION_BLOCKS]
     + [f"item.{MOD}.{name}" for name in ITEMS]
 )
 
@@ -327,6 +599,28 @@ def generated(lang: dict[str, str]) -> dict[str, bytes]:
         files[f"data/{MOD}/loot_table/blocks/{name}.json"] = _json(
             herb_loot(name)
         )
+    files[f"data/{MOD}/horizon/block/{MORTAR}.json"] = _json(MORTAR_BLOCK)
+    files[f"data/{MOD}/loot_table/blocks/{MORTAR}.json"] = _json(herb_loot(MORTAR))
+    # Slice 5: the altar, the brazier and the ten stones are blocks with an
+    # item; their jar blockstates are single-variant (the stones' are written
+    # here because the jar's name the double-block half property).
+    for name in STATION_BLOCKS:
+        decl = (
+            ALTAR_BLOCK
+            if name == ALTAR
+            else BRAZIER_BLOCK
+            if name == BRAZIER
+            else IMBUER_BLOCK
+            if name == IMBUER
+            else STONE_BLOCK
+        )
+        files[f"data/{MOD}/horizon/block/{name}.json"] = _json(decl)
+        files[f"data/{MOD}/loot_table/blocks/{name}.json"] = _json(herb_loot(name))
+        if name in STONES:
+            model = "attuned_standing_stone_bottom" if name == "attuned_standing_stone" else name
+            files[f"assets/{MOD}/blockstates/{name}.json"] = _json(
+                {"variants": {"": {"model": f"{MOD}:block/{model}"}}}
+            )
     for item in ITEMS:
         files[f"data/{MOD}/horizon/item/{item}.json"] = _json(ITEM_DECLS[item])
         files[f"assets/{MOD}/items/{item}.json"] = _json(
@@ -340,7 +634,7 @@ def generated(lang: dict[str, str]) -> dict[str, bytes]:
         {
             "title": "itemGroup.rootsclassic",
             "icon": f"{MOD}:dragons_eye",
-            "items": [f"{MOD}:{name}" for name in HERBS + ITEMS],
+            "items": [f"{MOD}:{name}" for name in HERBS + [MORTAR] + STATION_BLOCKS + ITEMS],
         }
     )
     files[f"assets/{MOD}/lang/en_us.json"] = _json(

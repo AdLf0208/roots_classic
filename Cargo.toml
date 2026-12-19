@@ -5,10 +5,10 @@
 #
 # Cargo's name and version are not the mod's identity: horizon-mod.toml is.
 name = "rootsclassic"
-version = "0.2.1"
+version = "0.2.16"
 edition = "2024"
 license = "MIT"
-description = "Roots Classic for Horizon: the herbs, the forage loop and the powder chain"
+description = "Roots Classic for Horizon: the herbs, the forage loop, the powders, the mortar and the altar"
 publish = false
 
 [dependencies]

@@ -1,0 +1,34 @@
+{
+  "template": "minecraft:spawner",
+  "properties": {
+    "hardness": 1.0,
+    "explosion_resistance": 0.0,
+    "sounds": "minecraft:stone",
+    "occludes": false
+  },
+  "item": true,
+  "shapes": {
+    "default": [
+      [
+        0.1875,
+        0.0,
+        0.1875,
+        0.8125,
+        0.75,
+        0.8125
+      ]
+    ]
+  },
+  "collision_shapes": {
+    "default": [
+      [
+        0.1875,
+        0.0,
+        0.1875,
+        0.8125,
+        0.75,
+        0.8125
+      ]
+    ]
+  }
+}

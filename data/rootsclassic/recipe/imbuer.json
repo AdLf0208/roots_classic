@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "#minecraft:logs",
+    "S": "minecraft:chiseled_stone_bricks",
+    "X": "#c:rods/wooden"
+  },
+  "pattern": [
+    "X X",
+    "LSL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "rootsclassic:imbuer"
+  }
+}
