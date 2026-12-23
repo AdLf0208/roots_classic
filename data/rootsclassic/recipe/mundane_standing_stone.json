@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:stone_bricks",
+    "L": "#c:storage_blocks/lapis",
+    "S": "#c:stones"
+  },
+  "pattern": [
+    "SBS",
+    "BLB",
+    "SBS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "rootsclassic:mundane_standing_stone"
+  }
+}

@@ -19,7 +19,13 @@ crafting grid is slots 100-108 row-major, result 200 (`ctl screen`). Cases:
  10. its control: a stick instead of the seeds -> empty;
  11. shapeless `mutating_powder`: 4 growth powder + nether star + nether wart
      + pestle -> 1 mutating powder;
- 12. its control: 3 growth powder instead of 4 -> empty.
+ 12. its control: 3 growth powder instead of 4 -> empty;
+ 13. shaped `bark_knife`: 5 saplings + planks + stick in the jar's ` VV / VPV
+     / SV ` pattern -> 1 bark knife;
+ 14. its control: a diamond instead of the stick -> empty;
+  15. shaped `mortar`: five stone in the jar's `X X / X X / X` pattern -> 1
+      mortar;
+  16. its control: four stone and a stick -> empty.
 
 Exits 1 on the first mismatch.
 """
@@ -43,10 +49,15 @@ def main():
         run("wait", str(ticks))
 
     def slots():
-        screen = run("screen")
-        if "slots" not in screen:
-            raise SystemExit(f"no menu is open: {screen}")
-        return screen["slots"]
+        # A menu can read as closed for a tick or two after it opens (the
+        # server's menu packet and this read race); retry before giving up.
+        screen = {}
+        for _ in range(10):
+            screen = run("screen")
+            if "slots" in screen:
+                return screen["slots"]
+            wait(5)
+        raise SystemExit(f"no menu is open: {screen}")
 
     def find(item):
         for slot in slots():
@@ -67,16 +78,51 @@ def main():
             wait(20)
             run("command", "gamemode survival @s")
             wait(5)
+        # The scenario runs this phase in survival for minutes with no natural
+        # regeneration, and one hosted run died mid-craft at 11 HP (a harness
+        # flake, not a mod failure: the dead screen then refused the table).
+        # Clear any lingering effect and top the health up before every case.
+        run("command", "effect clear @s")
+        run("command", "effect give @s minecraft:instant_health 1 4")
+        wait(2)
+        print(f"  [setup] health={run('effects').get('health')}")
         run("setblock", x, y, z, "minecraft:air")
         run("setblock", x, y, z, "minecraft:crafting_table")
+        # The table needs a floor: a player tp'd to the table's y with nothing
+        # solid under it free-falls (measured: 5 ticks after the tp the state
+        # read y - 2.11, and the interact then answered "no face ... visible"
+        # from below). Read it, repair it, and say which it was.
+        xi, yi, zi = int(x), int(y), int(z)
+        under = run("block", str(xi), str(yi - 1), str(zi)).get("block") or ""
+        print(f"  [setup] under the table: {under!r}")
+        if under in ("", "minecraft:air", "unknown"):
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    run("setblock", str(xi + dx), str(yi - 1), str(zi + dz), "minecraft:stone")
+            print("  [setup] the floor was open; placed a stone platform")
         wait(2)
+        run("tp", str(float(x) - 0.5), str(y), str(float(z) + 0.5))
         run("command", f"tp @s {float(x) - 0.5} {y} {float(z) + 0.5}")
         wait(3)
         run("command", "clear @s")
         for item, count in items:
             run("give", item, str(count))
         wait(3)
+        # The player has drifted a few blocks away from the table in some runs
+        # (a knock or a stale position); the interact then refuses it out of
+        # reach. Re-place and retry, printing what the state said.
         reply = run("interact", x, y, z)
+        for attempt in range(1, 4):
+            if not reply.get("error"):
+                break
+            state = run("state")
+            print(f"  [open retry {attempt}] {(reply.get('error') or '')[:120]} "
+                  f"dim={state.get('dimension')} screen={state.get('screen')} "
+                  f"pos={(state.get('player') or {}).get('position')}")
+            run("tp", str(float(x) - 0.5), str(y), str(float(z) + 0.5))
+            run("command", f"tp @s {float(x) - 0.5} {y} {float(z) + 0.5}")
+            wait(5)
+            reply = run("interact", x, y, z)
         wait(5)
         screen = run("screen")
         print(f"  [open] title={screen.get('title')!r} slots={len(screen.get('slots') or [])} "
@@ -107,6 +153,24 @@ def main():
 
     failures = []
 
+    def with_table(attempts, body):
+        # A menu can close under a running case (the server's body snaps away
+        # from the table and CraftingMenu.stillValid closes it; measured as
+        # "no menu is open" right after a successful read). Re-run the whole
+        # case on a fresh table instead of failing the slice run.
+        for attempt in range(1, attempts + 1):
+            try:
+                body()
+                return
+            except SystemExit as e:
+                msg = str(e)
+                if attempt == attempts or (
+                    "no menu" not in msg and "did not open" not in msg
+                ):
+                    raise
+                print(f"  [retry {attempt}] {msg}")
+                wait(10)
+
     def dump(tag):
         rows = []
         for slot in slots():
@@ -115,34 +179,51 @@ def main():
         print(f"  [{tag}] slots={len(slots())} {' '.join(rows[:24])}")
 
     def check(label, items, placements, want_item, want_count, take=False):
-        setup(items)
-        dump("after setup")
-        for item, targets in placements:
-            place(item, targets)
-        dump("after placing")
-        got = result()
-        print(f"{label} ->", json.dumps(got))
-        if not got or got.get("item") != want_item or got.get("count") != want_count:
-            failures.append(f"{label}: expected {want_count} {want_item}, got {got}")
-            return
-        if take:
-            run("click-slot", "200")
-            wait(5)
-            run("click-slot", "9")
-            wait(3)
-            made = run("inventory")["counts"].get(want_item, 0)
-            if made < want_count:
-                failures.append(
-                    f"{label}: the crafted stack reached the inventory as {made}")
+        def body():
+            setup(items)
+            dump("after setup")
+            for item, targets in placements:
+                place(item, targets)
+            dump("after placing")
+            got = result()
+            print(f"{label} ->", json.dumps(got))
+            if not got or got.get("item") != want_item or got.get("count") != want_count:
+                failures.append(f"{label}: expected {want_count} {want_item}, got {got}")
+                return
+            if take:
+                run("click-slot", "200")
+                wait(5)
+                # The inventory read races the server's sync, and the output
+                # click itself can land while the menu is being reopened: read
+                # bounded, re-take while the crafted stack is still on the
+                # cursor, and deposit it before giving up.
+                made = 0
+                for _ in range(8):
+                    inv = run("inventory")
+                    made = inv["counts"].get(want_item, 0)
+                    if made >= want_count:
+                        break
+                    carried = inv.get("carried") or {}
+                    if carried.get("item") == want_item:
+                        run("click-slot", "9")
+                    else:
+                        run("click-slot", "200")
+                    wait(5)
+                if made < want_count:
+                    failures.append(
+                        f"{label}: the crafted stack reached the inventory as {made}")
+        with_table(3, body)
 
     def empty_control(label, items, placements):
-        setup(items)
-        for item, targets in placements:
-            place(item, targets)
-        got = result()
-        print(f"{label} ->", json.dumps(got))
-        if got is not None:
-            failures.append(f"{label}: control crafted {got['item']}")
+        def body():
+            setup(items)
+            for item, targets in placements:
+                place(item, targets)
+            got = result()
+            print(f"{label} ->", json.dumps(got))
+            if got is not None:
+                failures.append(f"{label}: control crafted {got['item']}")
+        with_table(3, body)
 
     mod = "rootsclassic"
     check(
@@ -323,6 +404,86 @@ def main():
             ("minecraft:nether_star", ["103"]),
             ("minecraft:nether_wart", ["104"]),
             (f"{mod}:pestle", ["105"]),
+        ],
+    )
+
+    # Slice 3: the bark knife, a shaped recipe with tag keys.
+    check(
+        "5 saplings + planks + stick -> bark knife",
+        [
+            ("minecraft:oak_sapling", 5),
+            ("minecraft:oak_planks", 1),
+            ("minecraft:stick", 1),
+        ],
+        [
+            ("minecraft:oak_sapling", ["101", "102", "103", "105", "107"]),
+            ("minecraft:oak_planks", ["104"]),
+            ("minecraft:stick", ["106"]),
+        ],
+        f"{mod}:bark_knife",
+        1,
+        take=True,
+    )
+    empty_control(
+        "5 saplings + planks + diamond -> nothing",
+        [
+            ("minecraft:oak_sapling", 5),
+            ("minecraft:oak_planks", 1),
+            ("minecraft:diamond", 1),
+        ],
+        [
+            ("minecraft:oak_sapling", ["101", "102", "103", "105", "107"]),
+            ("minecraft:oak_planks", ["104"]),
+            ("minecraft:diamond", ["106"]),
+        ],
+    )
+
+    # Slice 4: the mortar, five stones in the jar's X X / X X / X pattern.
+    check(
+        "5 stone (X X / X X / X) -> mortar",
+        [("minecraft:stone", 5)],
+        [("minecraft:stone", ["100", "102", "103", "105", "107"])],
+        f"{mod}:mortar",
+        1,
+        take=True,
+    )
+    empty_control(
+        "4 stone + stick -> nothing",
+        [("minecraft:stone", 4), ("minecraft:stick", 1)],
+        [
+            ("minecraft:stone", ["100", "102", "103", "105"]),
+            ("minecraft:stick", ["107"]),
+        ],
+    )
+
+    # Slice 12: the imbuer, X X / L S L with tag keys.
+    check(
+        "2 sticks + 2 logs + chiseled stone bricks -> imbuer",
+        [
+            ("minecraft:stick", 2),
+            ("minecraft:oak_log", 2),
+            ("minecraft:chiseled_stone_bricks", 1),
+        ],
+        [
+            ("minecraft:stick", ["100", "102"]),
+            ("minecraft:oak_log", ["103", "105"]),
+            ("minecraft:chiseled_stone_bricks", ["104"]),
+        ],
+        f"{mod}:imbuer",
+        1,
+        take=True,
+    )
+    empty_control(
+        "2 sticks + 2 logs + stone -> nothing",
+        [
+            ("minecraft:stick", 2),
+            ("minecraft:oak_log", 2),
+            ("minecraft:stone", 1),
+        ],
+        [
+            ("minecraft:stick", ["100", "102"]),
+            ("minecraft:oak_log", ["103", "105"]),
+            ("minecraft:stone", ["104"]),
         ],
     )
 
